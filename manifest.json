@@ -1,0 +1,25 @@
+{
+    "manifest_version": 3,
+    "name": "Enphase Meter Reader",
+    "version": "1.0",
+    "description": "Extract lifetime meter readings from Enphase system pages.",
+    
+    "permissions": [
+      "activeTab",
+      "scripting",
+      "storage",
+      "downloads"
+    ],
+  
+    "content_scripts": [
+      {
+        "matches": ["https://*/systems/*"],
+        "js": ["content.js"]
+      }
+    ],
+  
+    "action": {
+      "default_popup": "popup.html"
+    }
+  }
+  
