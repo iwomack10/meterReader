@@ -22,7 +22,10 @@
   
     "content_scripts": [
       {
-        "matches": ["https://*/systems/*"],
+        "matches": [
+          "https://*/systems/*",
+          "https://monitoring.solaredge.com/*"
+        ],
         "js": ["content.js"]
       }
     ],
