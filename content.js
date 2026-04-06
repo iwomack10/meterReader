@@ -1,4 +1,5 @@
 let lastCapturedReading = null;
+let hasAttemptedPeriodSwitch = false;
 
 function captureReading() {
     chrome.storage.local.get(["capturing"], (res) => {
@@ -19,16 +20,89 @@ function captureReading() {
             // ----- PERIOD CHECK -----
             const periodBtn = document.querySelector("#period-button");
             const periodText = periodBtn ? (periodBtn.innerText || periodBtn.getAttribute("aria-label") || "") : "";
-            
+
             if (!periodText.includes("Lifetime")) {
                 console.log("Not in Lifetime period. Skipping SolarEdge capture.");
+
+                if (!hasAttemptedPeriodSwitch) {
+                    hasAttemptedPeriodSwitch = true;
+                    console.log("Waiting 3 seconds for page events to load before auto-switching...");
+                    
+                    setTimeout(() => {
+                        const activePeriodBtn = document.querySelector("#period-button");
+                        if (activePeriodBtn) {
+                            try {
+                                // React/Material UI often expects the full mouse event cycle to open menus properly
+                                const startEvents = ['mousedown', 'mouseup', 'click'];
+                                startEvents.forEach(ev => {
+                                    activePeriodBtn.dispatchEvent(new MouseEvent(ev, {
+                                        view: window,
+                                        bubbles: true,
+                                        cancelable: true,
+                                        buttons: 1
+                                    }));
+                                });
+                            } catch (e) {
+                                console.error("Failed to dispatch events to periodBtn", e);
+                            }
+                            
+                            let switchAttempts = 0;
+                            const switchInterval = setInterval(() => {
+                                try {
+                                    switchAttempts++;
+                                    
+                                    // Look broadly but target interactive items
+                                    const elements = document.querySelectorAll("[role='menuitem'], .MuiMenuItem-root, li, .MuiButtonBase-root");
+                                    let found = null;
+                                    
+                                    for (let el of elements) {
+                                        if (el !== activePeriodBtn && el.textContent) {
+                                            const text = el.textContent.trim();
+                                            
+                                            // Match text containing Lifetime, handle cases where spaces or icons are attached
+                                            if (text.includes("Lifetime")) {
+                                                // Check height to make sure the dropdown actually animated in
+                                                if (el.getBoundingClientRect().height > 0) {
+                                                    found = el;
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    
+                                    if (found) {
+                                        console.log("Auto-clicked Lifetime option.", found);
+                                        
+                                        const endEvents = ['mousedown', 'mouseup', 'click'];
+                                        endEvents.forEach(ev => {
+                                            found.dispatchEvent(new MouseEvent(ev, {
+                                                view: window,
+                                                bubbles: true,
+                                                cancelable: true,
+                                                buttons: 1
+                                            }));
+                                        });
+                                        
+                                        clearInterval(switchInterval);
+                                    } else if (switchAttempts >= 20) {
+                                        console.log("Failed to find Lifetime option to click after 10 seconds.");
+                                        clearInterval(switchInterval);
+                                    }
+                                } catch (err) {
+                                    console.error("Error during auto-switch polling:", err);
+                                    clearInterval(switchInterval);
+                                }
+                            }, 500);
+                        }
+                    }, 3000); // 3 second delay to ensure React listeners are hydrated
+                }
                 return;
             }
 
             // ----- METER READING -----
             let valueEl = document.querySelector(".production-only-value") || document.querySelector(".production-value-units-value") || document.querySelector(".production-value");
             let unitsEl = document.querySelector(".production-only-units") || document.querySelector(".production-only-unit") || document.querySelector(".production-value-units-units") || document.querySelector(".production-value-units-unit") || document.querySelector(".production-units");
-            
+
             if (!valueEl) {
                 const altParent = document.querySelector(".production-value-units");
                 if (altParent) {
@@ -53,7 +127,7 @@ function captureReading() {
                 const url = window.location.pathname;
                 const match = url.match(/\/systems\/(\d+)/);
                 if (match && match[1]) systemId = match[1];
-            } catch (_) {}
+            } catch (_) { }
 
             // ----- METER READING (Lifetime Production) -----
             const readingEl = document.querySelector("#energy_lifetime .formatted-value");
@@ -101,6 +175,7 @@ function captureReading() {
                 (response) => {
                     if (response && response.success) {
                         console.log("Sheets update OK:", response.response);
+                        chrome.runtime.sendMessage({ type: "capture_complete" });
                     } else {
                         console.error("Sheets update FAILED:", response?.error);
                     }

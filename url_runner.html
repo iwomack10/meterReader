@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Enphase URL Runner</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 16px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 200px;
+        }
+
+        button {
+            margin-top: 10px;
+            padding: 8px 12px;
+        }
+
+        #status {
+            margin-top: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>Enphase URL Runner</h2>
+
+    <p>
+        Paste Enphase system URLs below (one per line).<br>
+        Make sure you are logged into the correct Enphase account.
+    </p>
+
+    <textarea id="urls" placeholder="https://enlighten.enphaseenergy.com/systems/1234567"></textarea>
+
+    <br>
+
+    <label>
+        Delay between pages (seconds):
+        <input type="number" id="delay" value="5" min="2" max="30">
+    </label>
+
+    <br>
+
+    <button onclick="start()">Start</button>
+    <button onclick="stop()">Stop</button>
+
+    <div id="status">Idle</div>
+
+    <script>
+        let urlList = [];
+        let index = 0;
+        let timer = null;
+        let stopped = false;
+
+        function start() {
+            const raw = document.getElementById("urls").value;
+            const delay = Number(document.getElementById("delay").value) * 1000;
+
+            urlList = raw
+                .split("\n")
+                .map(u => u.trim())
+                .filter(u => u.startsWith("http"));
+
+            if (urlList.length === 0) {
+                alert("No valid URLs found.");
+                return;
+            }
+
+            index = 0;
+            stopped = false;
+            document.getElementById("status").innerText =
+                `Running… 0 / ${urlList.length}`;
+
+            openNext(delay);
+        }
+
+        function openNext(delay) {
+            if (stopped || index >= urlList.length) {
+                document.getElementById("status").innerText =
+                    "Stopped or complete.";
+                return;
+            }
+
+            const url = urlList[index];
+            index++;
+
+            document.getElementById("status").innerText =
+                `Opened ${index} / ${urlList.length}`;
+
+            // ✅ OPEN IN NEW TAB — runner stays alive
+            window.open(url, "_blank");
+
+            timer = setTimeout(() => openNext(delay), delay);
+        }
+
+        function stop() {
+            stopped = true;
+            if (timer) clearTimeout(timer);
+            document.getElementById("status").innerText = "Stopped.";
+        }
+    </script>
+
+</body>
+
+</html>

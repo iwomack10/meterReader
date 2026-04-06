@@ -1,17 +1,51 @@
 <!DOCTYPE html>
 <html>
   <head>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <h3>Enphase Capture</h3>
+    <div class="header">
+      <h2>Solar Capture</h2>
+      <div class="status-indicator inactive" id="statusIndicator">
+        <span class="dot"></span>
+        <span class="status-text" id="statusText">Stopped</span>
+      </div>
+    </div>
 
-    <button id="startCapture">Start Capture</button>
-    <button id="stopCapture">Stop Capture</button>
-    <button id="downloadCsv">Download CSV</button>
-    <button id="clearData">Clear Data</button>
+    <div class="stats-card">
+      <div class="readings-value" id="count">0</div>
+      <div class="readings-label">Total Readings Captured</div>
+      <div class="flash-overlay" id="flashOverlay">New Capture!</div>
+    </div>
 
-    <p id="count">Readings: 0</p>
+    <div class="controls">
+      <button class="primary toggle-btn start" id="toggleCaptureBtn">
+        Start Manual Capture
+      </button>
+      
+      <div class="action-buttons">
+        <button class="secondary" id="downloadCsv">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Export CSV
+        </button>
+        <button class="danger" id="clearData">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <div class="divider">Automated Queue</div>
+
+    <div class="queue-section">
+      <textarea id="urlInput" placeholder="Paste System URLs here (one per line)..."></textarea>
+      <div class="queue-controls">
+         <div class="queue-status" id="queueStatus">Idle</div>
+         <button class="primary" id="startQueueBtn">Run Queue</button>
+         <button class="danger stop-queue hidden" id="stopQueueBtn">Stop Queue</button>
+      </div>
+    </div>
 
     <script src="popup.js"></script>
   </body>
