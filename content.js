@@ -12,7 +12,7 @@ function captureReading() {
 
         if (isSolarEdge) {
             // ----- SYSTEM ID -----
-            const match = window.location.href.match(/siteId=(\d+)/);
+            const match = window.location.href.match(/siteId=(\d+)/) || window.location.href.match(/\/site\/(\d+)/);
             if (match && match[1]) {
                 systemId = match[1];
             }
@@ -27,7 +27,7 @@ function captureReading() {
                 if (!hasAttemptedPeriodSwitch) {
                     hasAttemptedPeriodSwitch = true;
                     console.log("Waiting 3 seconds for page events to load before auto-switching...");
-                    
+
                     setTimeout(() => {
                         const activePeriodBtn = document.querySelector("#period-button");
                         if (activePeriodBtn) {
@@ -45,20 +45,20 @@ function captureReading() {
                             } catch (e) {
                                 console.error("Failed to dispatch events to periodBtn", e);
                             }
-                            
+
                             let switchAttempts = 0;
                             const switchInterval = setInterval(() => {
                                 try {
                                     switchAttempts++;
-                                    
+
                                     // Look broadly but target interactive items
                                     const elements = document.querySelectorAll("[role='menuitem'], .MuiMenuItem-root, li, .MuiButtonBase-root");
                                     let found = null;
-                                    
+
                                     for (let el of elements) {
                                         if (el !== activePeriodBtn && el.textContent) {
                                             const text = el.textContent.trim();
-                                            
+
                                             // Match text containing Lifetime, handle cases where spaces or icons are attached
                                             if (text.includes("Lifetime")) {
                                                 // Check height to make sure the dropdown actually animated in
@@ -69,10 +69,10 @@ function captureReading() {
                                             }
                                         }
                                     }
-                                    
+
                                     if (found) {
                                         console.log("Auto-clicked Lifetime option.", found);
-                                        
+
                                         const endEvents = ['mousedown', 'mouseup', 'click'];
                                         endEvents.forEach(ev => {
                                             found.dispatchEvent(new MouseEvent(ev, {
@@ -82,7 +82,7 @@ function captureReading() {
                                                 buttons: 1
                                             }));
                                         });
-                                        
+
                                         clearInterval(switchInterval);
                                     } else if (switchAttempts >= 20) {
                                         console.log("Failed to find Lifetime option to click after 10 seconds.");
@@ -166,10 +166,11 @@ function captureReading() {
             // -----------------------------------------------------------
             //  SEND TO GOOGLE SHEETS (via background.js)
             // -----------------------------------------------------------
+            // This is where we change and add the sheet script link
             chrome.runtime.sendMessage(
                 {
                     type: "post_to_sheets",
-                    url: "https://script.google.com/macros/s/AKfycbzchVwGBklsEt8gyTYDdHNGkZnpwVwAi1wp_RvrslcPHbvn5jrhjSxI1jrENGDnXeUr/exec",
+                    url: "https://script.google.com/macros/s/AKfycbxgZdOJonUaMJT1sC2pUB_-7fRO4kdZhkamvmkXtVWbpZtI5L4Zqc9j2ReJY_1QV7g_/exec",
                     data: entry
                 },
                 (response) => {
